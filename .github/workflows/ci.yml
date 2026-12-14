@@ -1,0 +1,117 @@
+# Integración continua de AgnosticFlow (AGNOSTIC-22 / AGNOSTIC-23).
+#
+# En cada push y en cada PR levanta el stack completo con docker compose, igual
+# que en local, y pasa todas las pruebas del repositorio:
+#   - Quality checks SQL del esquema (tests 1–15) y del INSERT de la ingesta (16–19)
+#   - Generador de PDF (E4): API P1–P7, resiliencia, red interna y tamaño de imagen
+#
+# Las evidencias para la memoria (salida de las pruebas, docker images/ps y un
+# PDF de ejemplo) se suben como artefacto "evidencias-qa" de cada ejecución.
+
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    name: Stack completo y pruebas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: agnosticflow
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Crear .env de CI con secretos aleatorios
+        run: |
+          cp .env.example .env
+          sed -i \
+            -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" \
+            -e "s/^N8N_ENCRYPTION_KEY=.*/N8N_ENCRYPTION_KEY=$(openssl rand -hex 24)/" \
+            -e "s/^INGESTA_WEBHOOK_TOKEN=.*/INGESTA_WEBHOOK_TOKEN=$(openssl rand -hex 32)/" \
+            .env
+
+      - name: Validar docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Construir y levantar el stack
+        run: docker compose up -d --build --wait --wait-timeout 180
+
+      - name: Estado de los contenedores
+        if: always()
+        run: docker compose ps -a
+
+      - name: Quality checks SQL (tests 1–15)
+        run: |
+          mkdir -p evidencias
+          for f in database/tests/*.sql; do
+            echo "== $f"
+            docker compose exec -T postgres \
+              psql -v ON_ERROR_STOP=1 -q -U agnosticflow -d agnosticflow < "$f"
+          done 2>&1 | tee evidencias/pruebas_sql.txt
+          ! grep -q "FAIL" evidencias/pruebas_sql.txt
+
+      - name: INSERT de la ingesta (tests 16–19)
+        run: ./n8n/scripts/probar_insertar_ingesta.sh 2>&1 | tee evidencias/pruebas_insertar_ingesta.txt
+
+      - name: Generador de PDF (E4)
+        run: ./pdf-service/scripts/probar_pdf.sh 2>&1 | tee evidencias/probar_pdf.txt
+
+      - name: Evidencias de Docker (imagen y reinicios)
+        if: always()
+        run: |
+          {
+            echo "== docker images agnosticflow/pdf-generator"
+            docker images agnosticflow/pdf-generator
+            echo
+            echo "== docker compose ps"
+            docker compose ps
+            echo
+            echo "== RestartCount y estado de pdf-generator"
+            docker inspect -f 'RestartCount={{.RestartCount}} Status={{.State.Status}} Health={{.State.Health.Status}} StartedAt={{.State.StartedAt}}' \
+              "$(docker compose ps -q pdf-generator)"
+            echo
+            echo "== Hardening de pdf-generator"
+            docker inspect -f 'ReadonlyRootfs={{.HostConfig.ReadonlyRootfs}} CapDrop={{.HostConfig.CapDrop}} SecurityOpt={{.HostConfig.SecurityOpt}} Memory={{.HostConfig.Memory}} Ports={{json .NetworkSettings.Ports}}' \
+              "$(docker compose ps -q pdf-generator)"
+          } 2>&1 | tee evidencias/docker.txt
+
+      - name: PDF de ejemplo para la memoria
+        if: always()
+        run: |
+          contenedor=$(docker compose ps -q pdf-generator)
+          ultimo=$(docker compose exec -T pdf-generator sh -c 'ls -t /data/pdfs/*/*.pdf | head -1') || exit 0
+          docker cp "$contenedor:$ultimo" evidencias/ejemplo.pdf
+          sudo apt-get install -y -qq poppler-utils >/dev/null
+          pdftoppm -png -r 110 -singlefile evidencias/ejemplo.pdf evidencias/ejemplo
+
+      - name: Logs de los contenedores
+        if: always()
+        run: docker compose logs --no-color > evidencias/logs.txt 2>&1 || true
+
+      - name: Subir evidencias
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-qa
+          path: agnosticflow/evidencias/
+          retention-days: 90
+
+      - name: Parar el stack
+        if: always()
+        run: docker compose down -v

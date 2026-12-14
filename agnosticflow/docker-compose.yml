@@ -76,9 +76,36 @@ services:
     environment:
       TZ: Europe/Madrid
       WEB_CONCURRENCY: ${PDF_WORKERS:-2}
+      # Con el sistema de ficheros en solo lectura, la caché de fontconfig va a /tmp
+      XDG_CACHE_HOME: /tmp/.cache
 
     volumes:
       - pdf_data:/data/pdfs
+
+    # El mismo healthcheck que el Dockerfile, explícito para que se vea en el
+    # compose y "docker compose up --wait" espere a que responda /health
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+    # Hardening (AGNOSTIC-22): solo puede escribir en el volumen de PDFs y en
+    # /tmp, sin capacidades de Linux ni escalada de privilegios, y con un
+    # límite de memoria para que un pico de PDFs no tumbe a n8n ni a Postgres
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
 
     networks:
       - agnosticflow_network
