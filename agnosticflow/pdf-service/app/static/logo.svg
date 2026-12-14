@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="60" viewBox="0 0 220 60">
+  <!-- Logotipo genérico de AgnosticFlow. Se sustituirá por el de cada tenant en E7. -->
+  <rect x="2" y="8" width="44" height="44" rx="10" fill="#1f4e79"/>
+  <path d="M14 40 L24 18 L34 40 M18 32 H30" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="56" y="38" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="bold" fill="#1f4e79">AgnosticFlow</text>
+</svg>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Documento de inscripción · Nº de Socio {{ numero_socio }}</title>
+</head>
+<body>
+
+  <header class="cabecera">
+    <div class="cabecera-texto">
+      <p class="empresa">{{ d.empresa }}</p>
+      <h1>Documento de inscripción</h1>
+    </div>
+    <img class="logo" src="logo.svg" alt="Logotipo de {{ d.empresa }}">
+  </header>
+
+  <main class="cuerpo">
+    <section class="socio">
+      <p class="socio-etiqueta">Número de Socio</p>
+      <p class="socio-numero">{{ numero_socio }}</p>
+    </section>
+
+    <section class="bloque">
+      <h2>Datos del cliente</h2>
+      <table>
+        <tr><th>Nombre completo</th><td>{{ d.nombre_completo }}</td></tr>
+        <tr><th>DNI / NIE</th><td>{{ d.dni_nie }}</td></tr>
+        <tr><th>Teléfono</th><td>{{ d.telefono }}</td></tr>
+        <tr><th>Correo electrónico</th><td>{{ d.email }}</td></tr>
+      </table>
+    </section>
+
+    <section class="bloque">
+      <h2>Servicio contratado</h2>
+      <table>
+        <tr><th>Servicio</th><td>{{ d.servicio }}</td></tr>
+        <tr><th>Fecha de alta</th><td>{{ fecha }}</td></tr>
+      </table>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="firmas">
+      <div class="firma">
+        <div class="firma-hueco"></div>
+        <p>Firma del cliente</p>
+      </div>
+      <div class="firma">
+        <div class="firma-hueco"></div>
+        <p>Firma digital o sello de {{ d.empresa }}</p>
+      </div>
+    </div>
+
+    <p class="rgpd">
+      <strong>Protección de datos.</strong>
+      De conformidad con el Reglamento (UE) 2016/679 (RGPD) y la Ley Orgánica 3/2018
+      (LOPDGDD), le informamos de que <strong>{{ d.empresa }}</strong>, como responsable
+      del tratamiento, tratará sus datos personales con la finalidad de gestionar su
+      inscripción y el servicio contratado. La base jurídica del tratamiento es la
+      ejecución del contrato. Los datos se conservarán mientras se mantenga la relación
+      y, después, durante los plazos legalmente exigibles. No se cederán a terceros,
+      salvo obligación legal. Puede ejercer sus derechos de acceso, rectificación,
+      supresión, oposición, limitación del tratamiento y portabilidad dirigiéndose al
+      responsable, así como presentar una reclamación ante la Agencia Española de
+      Protección de Datos (www.aepd.es).
+    </p>
+    <p class="referencia">Ref. {{ transaccion_id }}</p>
+  </footer>
+
+</body>
+</html>

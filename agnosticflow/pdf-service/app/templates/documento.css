@@ -1,0 +1,145 @@
+/* Documento A4 (AGNOSTIC-20). DejaVu Sans cubre ñ, tildes y € (AGNOSTIC-21). */
+
+@page {
+  size: A4;
+  margin: 18mm 18mm 16mm;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  font-family: "DejaVu Sans", sans-serif;
+  font-size: 10pt;
+  line-height: 1.45;
+  color: #1f2933;
+}
+
+body { margin: 0; }
+
+h1, h2, p { margin: 0; }
+
+/* Cabecera: título a la izquierda, logotipo alineado a la derecha */
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 6mm;
+  border-bottom: 0.6mm solid #1f4e79;
+}
+
+.empresa {
+  font-size: 9pt;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #52606d;
+}
+
+h1 {
+  font-size: 18pt;
+  font-weight: bold;
+  color: #1f4e79;
+}
+
+.logo {
+  height: 16mm;
+  width: auto;
+}
+
+/* Centro: Nº de Socio y datos */
+.cuerpo { padding-top: 14mm; }
+
+.socio {
+  text-align: center;
+  margin: 0 auto 12mm;
+  padding: 5mm 0;
+  width: 70mm;
+  border: 0.4mm solid #1f4e79;
+  border-radius: 2mm;
+}
+
+.socio-etiqueta {
+  font-size: 8.5pt;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #52606d;
+}
+
+.socio-numero {
+  font-size: 24pt;
+  font-weight: bold;
+  letter-spacing: 0.12em;
+  color: #1f4e79;
+}
+
+.bloque { margin-bottom: 9mm; }
+
+h2 {
+  font-size: 11pt;
+  color: #1f4e79;
+  margin-bottom: 2.5mm;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  text-align: left;
+  padding: 2.2mm 3mm;
+  border-bottom: 0.2mm solid #d9e2ec;
+  vertical-align: top;
+}
+
+th {
+  width: 45mm;
+  font-weight: normal;
+  color: #52606d;
+}
+
+td { overflow-wrap: anywhere; }
+
+/* Pie: firmas y texto legal, fijo al final de la página */
+.pie {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.firmas {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 7mm;
+}
+
+.firma { width: 75mm; }
+
+.firma-hueco {
+  height: 24mm;
+  border: 0.3mm dashed #9aa5b1;
+  border-radius: 1.5mm;
+}
+
+.firma p {
+  margin-top: 1.5mm;
+  font-size: 8.5pt;
+  text-align: center;
+  color: #52606d;
+}
+
+.rgpd {
+  font-size: 7pt;
+  line-height: 1.4;
+  color: #52606d;
+  text-align: justify;
+  padding-top: 3mm;
+  border-top: 0.2mm solid #d9e2ec;
+}
+
+.referencia {
+  margin-top: 2mm;
+  font-size: 6.5pt;
+  color: #9aa5b1;
+  text-align: right;
+}
