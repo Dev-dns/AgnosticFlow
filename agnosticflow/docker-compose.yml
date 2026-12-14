@@ -25,6 +25,8 @@ services:
 
     volumes:
       - n8n_data:/home/node/.n8n
+      # PDFs generados por pdf-generator, en la misma ruta que su pdf_uri
+      - pdf_data:/data/pdfs:ro
 
     depends_on:
       postgres:
@@ -64,6 +66,23 @@ services:
     networks:
       - agnosticflow_network
 
+  # Microservicio generador de PDF (E4). Sin "ports": solo es accesible
+  # desde la red interna, en http://pdf-generator:8000
+  pdf-generator:
+    build: ./pdf-service
+    image: agnosticflow/pdf-generator:local
+    restart: unless-stopped
+
+    environment:
+      TZ: Europe/Madrid
+      WEB_CONCURRENCY: ${PDF_WORKERS:-2}
+
+    volumes:
+      - pdf_data:/data/pdfs
+
+    networks:
+      - agnosticflow_network
+
 networks:
   agnosticflow_network:
     driver: bridge
@@ -71,3 +90,4 @@ networks:
 volumes:
   n8n_data:
   postgres_data:
+  pdf_data:
