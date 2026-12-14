@@ -2,27 +2,35 @@
 
 Middleware de automatización B2B multi-tenant con n8n y PostgreSQL en Docker.
 Recibe por webhook los datos de cualquier formulario web, los valida y los
-guarda en un esquema relacional aislado por tenant.
+guarda en un esquema relacional aislado por tenant. Un microservicio aparte
+genera el PDF de cada inscripción.
 
 ## Estado por entregable
 
 | Entregable | Contenido | Estado |
 |---|---|---|
 | E2 | Esquema relacional multi-tenant + quality checks SQL | ✅ |
-| E3 | Ingesta por webhook (autenticación, validación, 202/400, INSERT, logs) | En revisión (PR #4) |
+| E3 | Ingesta por webhook (autenticación, validación, 202/400, INSERT, logs) | ✅ |
+| E4 | Microservicio generador de PDF (FastAPI + WeasyPrint, red interna) | En revisión |
 
 ## Estructura
 
 ```
 agnosticflow/
-├── docker-compose.yml        # n8n + PostgreSQL 18 en una red interna
+├── docker-compose.yml        # n8n + PostgreSQL 18 + pdf-generator en una red interna
 ├── .env.example              # variables necesarias (copiar a .env)
 ├── database/
 │   ├── init/                 # migraciones; se ejecutan al crear el volumen
 │   ├── seeds/                # datos de prueba (tenant demo)
 │   └── tests/                # quality checks SQL (tests 1–15)
 ├── docs/
-│   └── payload.md            # contrato del payload de ingesta
+│   ├── payload.md            # contrato del payload de ingesta
+│   └── pdf-service.md        # contrato de la API de PDF
+├── pdf-service/              # microservicio generador de PDF (E4)
+│   ├── Dockerfile
+│   ├── app/                  # API (FastAPI), validación y plantilla A4
+│   ├── tests/                # pruebas P1–P7 de la API
+│   └── scripts/              # probar_pdf.sh: criterios de aceptación del E4
 └── n8n/
     ├── workflows/            # workflows exportados (JSON versionado)
     ├── sql/                  # consultas que usan los nodos Postgres
@@ -47,10 +55,11 @@ desde `agnosticflow/`.
    cambia `N8N_PORT` en `.env`. Los scripts usan ese mismo valor.
 
 2. **Levantar el stack.** La primera vez, PostgreSQL ejecuta las migraciones de
-   `database/init/` (crea la base `agnosticflow`, separada de la interna de n8n):
+   `database/init/` (crea la base `agnosticflow`, separada de la interna de n8n)
+   y se construye la imagen de `pdf-generator`:
 
    ```bash
-   docker compose up -d
+   docker compose up -d --build
    ```
 
    Las migraciones solo se ejecutan con el volumen vacío. Para aplicar una
@@ -92,6 +101,7 @@ desde `agnosticflow/`.
 | `N8N_ENCRYPTION_KEY` | Clave con la que n8n cifra las credenciales. Si cambia, n8n no puede descifrar las que ya existen. |
 | `N8N_API_KEY` | Clave de la API pública de n8n. La usa `desplegar_workflow.sh`. |
 | `INGESTA_WEBHOOK_TOKEN` | Valor que el cliente envía en la cabecera `X-AgnosticFlow-Token`. |
+| `PDF_WORKERS` | Procesos de `pdf-generator` que generan PDFs en paralelo (por defecto `2`). |
 
 ## Flujo de ingesta (E3)
 
@@ -112,6 +122,22 @@ Webhook (Header Auth) → Validar payload → Comprobar tenant → Resultado val
 - Un 400 devuelve todos los errores a la vez y no inserta nada en `clientes`
   ni en `transacciones`.
 
+## Generador de PDF (E4)
+
+`pdf-generator` solo es accesible desde la red interna, en
+`http://pdf-generator:8000`. El contrato completo está en
+[`docs/pdf-service.md`](docs/pdf-service.md).
+
+```
+n8n ── POST /generate ──▶ pdf-generator ──▶ /data/pdfs/{tenant_id}/{transaccion_id}.pdf
+    ◀── 201 { pdf_uri } ──┘                  (volumen pdf_data; n8n lo monta en solo lectura)
+```
+
+- Datos que faltan o JSON mal formado → `400` con todos los errores, sin que
+  el contenedor se caiga ni se reinicie.
+- Plantilla A4: logotipo a la derecha, Número de Socio, datos del cliente y del
+  servicio, huecos para firma o sello y texto legal RGPD.
+
 ## Pruebas
 
 ```bash
@@ -125,6 +151,10 @@ done
 
 # Webhook de extremo a extremo (P0–P4 de AGNOSTIC-16). Deja datos del tenant demo.
 ./n8n/scripts/probar_webhook.sh
+
+# Generador de PDF: API (P1–P7), resiliencia, red interna y tamaño de imagen (E4).
+# Deja PDFs de prueba en el volumen pdf_data.
+./pdf-service/scripts/probar_pdf.sh
 ```
 
 ## Problemas frecuentes
@@ -134,4 +164,5 @@ done
 | `404 The requested webhook "POST ingesta" is not registered` | La petición está llegando a otro n8n en el mismo puerto, o el workflow no está publicado. Revisa `N8N_PORT` y vuelve a lanzar `desplegar_workflow.sh`. |
 | `403 Authorization data is wrong!` | Falta la cabecera `X-AgnosticFlow-Token` o su valor no coincide con `INGESTA_WEBHOOK_TOKEN`. Si cambiaste el token, vuelve a lanzar `importar_credenciales.sh`. |
 | `ERROR: la consulta del nodo "Insertar ingesta" no coincide…` | Se editó `n8n/sql/insertar_ingesta.sql` o el nodo, pero no los dos. Copia el `.sql` en el campo `query` del nodo dentro del JSON del workflow. |
+| `ERROR: el servicio pdf-generator no está levantado` | Levanta el stack con `docker compose up -d --build`. Si cambiaste el código de `pdf-service/`, hace falta `--build` para reconstruir la imagen. |
 | Una migración nueva no se aplica | Los scripts de `database/init/` solo se ejecutan con el volumen vacío. Aplícala a mano (el comando está en la cabecera de cada migración) o recrea el volumen con `docker compose down -v`, que **borra los datos**. |
