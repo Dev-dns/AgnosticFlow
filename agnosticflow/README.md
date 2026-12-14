@@ -1,5 +1,7 @@
 # AgnosticFlow
 
+[![CI](https://github.com/Dev-dns/AgnosticFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/Dev-dns/AgnosticFlow/actions/workflows/ci.yml)
+
 Middleware de automatización B2B multi-tenant con n8n y PostgreSQL en Docker.
 Recibe por webhook los datos de cualquier formulario web, los valida y los
 guarda en un esquema relacional aislado por tenant. Un microservicio aparte
@@ -11,7 +13,7 @@ genera el PDF de cada inscripción.
 |---|---|---|
 | E2 | Esquema relacional multi-tenant + quality checks SQL | ✅ |
 | E3 | Ingesta por webhook (autenticación, validación, 202/400, INSERT, logs) | ✅ |
-| E4 | Microservicio generador de PDF (FastAPI + WeasyPrint, red interna) | En revisión |
+| E4 | Microservicio generador de PDF (FastAPI + WeasyPrint, red interna) + CI | ✅ |
 
 ## Estructura
 
@@ -137,6 +139,9 @@ n8n ── POST /generate ──▶ pdf-generator ──▶ /data/pdfs/{tenant_i
   el contenedor se caiga ni se reinicie.
 - Plantilla A4: logotipo a la derecha, Número de Socio, datos del cliente y del
   servicio, huecos para firma o sello y texto legal RGPD.
+- Contenedor endurecido: sistema de ficheros en solo lectura (solo escribe en
+  el volumen de PDFs y en `/tmp`), sin capacidades de Linux, `no-new-privileges`,
+  usuario sin privilegios y límite de 1 GB de memoria.
 
 ## Pruebas
 
@@ -156,6 +161,14 @@ done
 # Deja PDFs de prueba en el volumen pdf_data.
 ./pdf-service/scripts/probar_pdf.sh
 ```
+
+### Integración continua
+
+`.github/workflows/ci.yml` levanta el stack completo con `docker compose` en
+cada push y en cada PR, y pasa todas las pruebas anteriores salvo la del
+webhook (que necesita la clave de la API de n8n). Las evidencias (salida de las
+pruebas, `docker images`, `RestartCount`, hardening y un PDF de ejemplo) quedan
+en el artefacto **evidencias-qa** de cada ejecución, en la pestaña *Actions*.
 
 ## Problemas frecuentes
 

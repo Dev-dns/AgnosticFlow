@@ -35,7 +35,7 @@ jobs:
         shell: bash
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Crear .env de CI con secretos aleatorios
         run: |
@@ -106,7 +106,7 @@ jobs:
 
       - name: Subir evidencias
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: evidencias-qa
           path: agnosticflow/evidencias/
