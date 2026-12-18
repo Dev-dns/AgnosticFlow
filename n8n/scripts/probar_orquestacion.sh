@@ -16,7 +16,7 @@
 # Deja datos del tenant demo (transacciones, logs y PDFs). Al terminar, vuelve
 # a dejar pdf-generator en marcha y borra el trigger temporal aunque falle.
 #
-# Uso (desde agnosticflow/ con el stack levantado, la migración 004 aplicada y
+# Uso (desde la raíz del repo con el stack levantado, la migración 004 aplicada y
 # los workflows desplegados):
 #   ./n8n/scripts/probar_orquestacion.sh
 

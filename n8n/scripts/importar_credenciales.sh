@@ -3,7 +3,7 @@
 # leyendo los secretos del .env. Ningún secreto queda en el repo
 # ni en el workflow: n8n las guarda cifradas con N8N_ENCRYPTION_KEY.
 #
-# Uso (desde agnosticflow/ con el stack levantado):
+# Uso (desde la raíz del repo con el stack levantado):
 #   ./n8n/scripts/importar_credenciales.sh
 
 set -euo pipefail

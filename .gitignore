@@ -1,3 +1,30 @@
-
 # Evidencias que genera la CI (se suben como artefacto)
-agnosticflow/evidencias/
+evidencias/
+
+# Override local de docker compose (no se versiona)
+docker-compose.override.yml
+
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local data and backups
+data/
+backups/
+*.log
+*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+

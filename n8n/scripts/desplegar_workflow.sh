@@ -9,7 +9,7 @@
 #
 # Requisitos: n8n levantado, N8N_API_KEY en .env (Settings > n8n API), jq.
 #
-# Uso (desde agnosticflow/):
+# Uso (desde la raíz del repo):
 #   ./n8n/scripts/desplegar_workflow.sh [ruta_json ...]
 # Por defecto, los dos workflows, en este orden (E5):
 #   n8n/workflows/alertas_sysadmin.json  (Error Trigger; también se publica)

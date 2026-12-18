@@ -8,7 +8,7 @@
 #   - Aislamiento: no publica puertos y n8n llega a él por la red interna
 #   - Optimización: la imagen pesa menos de 500 MB
 #
-# Uso (desde agnosticflow/, con el stack levantado):
+# Uso (desde la raíz del repo, con el stack levantado):
 #   ./pdf-service/scripts/probar_pdf.sh
 # Deja PDFs de prueba en el volumen pdf_data, en la carpeta del tenant demo.
 

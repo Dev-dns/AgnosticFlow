@@ -3,5 +3,5 @@
 
 # Configuración sensible: CI, secretos de ejemplo e infraestructura
 /.github/                       @Dev-dns @c3samanimur
-/agnosticflow/.env.example      @Dev-dns @c3samanimur
-/agnosticflow/docker-compose.yml @Dev-dns @c3samanimur
+/.env.example                   @Dev-dns @c3samanimur
+/docker-compose.yml             @Dev-dns @c3samanimur
