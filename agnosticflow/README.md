@@ -26,7 +26,7 @@ agnosticflow/
 ├── database/
 │   ├── init/                 # migraciones; se ejecutan al crear el volumen
 │   ├── seeds/                # datos de prueba (tenant demo)
-│   └── tests/                # quality checks SQL (tests 1–15)
+│   └── tests/                # quality checks SQL (tests 1–15 y 20–24)
 ├── docs/
 │   ├── payload.md            # contrato del payload de ingesta
 │   ├── pdf-service.md        # contrato de la API de PDF
@@ -172,7 +172,7 @@ alerta = Stop and Error → workflow «Alertas SysAdmin» (Error Trigger → ema
 ## Pruebas
 
 ```bash
-# Quality checks del esquema (tests 1–15). Terminan en ROLLBACK.
+# Quality checks del esquema (tests 1–15 y 20–24). Terminan en ROLLBACK.
 for f in database/tests/*.sql; do
     docker compose exec -T postgres psql -U agnosticflow -d agnosticflow -q < "$f"
 done

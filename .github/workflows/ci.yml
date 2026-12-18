@@ -2,7 +2,7 @@
 #
 # En cada push y en cada PR levanta el stack completo con docker compose, igual
 # que en local, y pasa todas las pruebas del repositorio:
-#   - Quality checks SQL del esquema (tests 1–15) y del INSERT de la ingesta (16–19)
+#   - Quality checks SQL del esquema (tests 1–15 y 20–24) y del INSERT de la ingesta (16–19)
 #   - Generador de PDF (E4): API P1–P7, resiliencia, red interna y tamaño de imagen
 #
 # Las evidencias para la memoria (salida de las pruebas, docker images/ps y un
@@ -56,7 +56,7 @@ jobs:
         if: always()
         run: docker compose ps -a
 
-      - name: Quality checks SQL (tests 1–15)
+      - name: Quality checks SQL (tests 1–15 y 20–24)
         run: |
           mkdir -p evidencias
           for f in database/tests/*.sql; do
