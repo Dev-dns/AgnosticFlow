@@ -1,0 +1,45 @@
+# Dependabot: avisa y abre PRs cuando una dependencia tiene una versión nueva
+# o una vulnerabilidad conocida. Los PRs pasan por la CI como cualquier otro.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /agnosticflow/pdf-service
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Madrid
+    groups:
+      python:
+        patterns: ["*"]
+    commit-message:
+      prefix: "deps(pdf-service)"
+
+  - package-ecosystem: docker
+    directory: /agnosticflow/pdf-service
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Madrid
+    commit-message:
+      prefix: "deps(docker)"
+
+  - package-ecosystem: docker-compose
+    directory: /agnosticflow
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Madrid
+    commit-message:
+      prefix: "deps(compose)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Madrid
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "deps(ci)"

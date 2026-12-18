@@ -1,0 +1,21 @@
+# En cada PR, bloquea las dependencias nuevas con vulnerabilidades conocidas
+# de gravedad alta o crítica.
+
+name: Revisión de dependencias
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    name: Revisión de dependencias
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
