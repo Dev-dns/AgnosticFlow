@@ -1,0 +1,124 @@
+{
+  "id": "afAlertasSysadmin",
+  "name": "AgnosticFlow - Alertas SysAdmin",
+  "active": false,
+  "nodes": [
+    {
+      "id": "e5a0c1a2-4d3e-4f5a-9b6c-1d2e3f4a5c20",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {},
+      "notes": "Se ejecuta cuando falla una ejecución de un workflow que tiene este como \"Error workflow\" (ajustes del workflow de ingesta)."
+    },
+    {
+      "id": "e5a0c1a2-4d3e-4f5a-9b6c-1d2e3f4a5c21",
+      "name": "Preparar alerta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Texto del aviso al SysAdmin. Solo lleva identificadores (transacción,\n// tenant, ejecución), nunca datos personales del cliente (RGPD).\nconst { execution = {}, workflow = {} } = $input.first().json;\nconst nodo = execution.lastNodeExecuted ?? execution.error?.node?.name ?? 'desconocido';\nconst mensaje = execution.error?.message ?? 'Error sin mensaje';\nconst fecha = new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid' });\n\nreturn [{\n  json: {\n    asunto: `[AgnosticFlow] Alerta en \"${workflow.name ?? '¿?'}\": ${nodo}`,\n    texto: [\n      `Fecha: ${fecha}`,\n      `Workflow: ${workflow.name ?? '¿?'} (${workflow.id ?? '¿?'})`,\n      `Nodo: ${nodo}`,\n      `Ejecución: ${execution.id ?? '¿?'}${execution.url ? ` (${execution.url})` : ''}`,\n      '',\n      mensaje,\n    ].join('\\n'),\n    mensaje,\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "e5a0c1a2-4d3e-4f5a-9b6c-1d2e3f4a5c22",
+      "name": "Email al SysAdmin",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "notes": "Destinatario: ALERTA_EMAIL del .env (lo pone desplegar_workflow.sh). Credencial SMTP: importar_credenciales.sh.",
+      "parameters": {
+        "fromEmail": "AgnosticFlow <alertas@agnosticflow.local>",
+        "toEmail": "sysadmin@agnosticflow.local",
+        "subject": "={{ $json.asunto }}",
+        "emailFormat": "text",
+        "text": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "afSmtpAlertas",
+          "name": "SMTP alertas"
+        }
+      }
+    },
+    {
+      "id": "e5a0c1a2-4d3e-4f5a-9b6c-1d2e3f4a5c23",
+      "name": "Registrar aviso no enviado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        660,
+        120
+      ],
+      "onError": "continueRegularOutput",
+      "notes": "Si el SMTP falla, la alerta queda al menos en logs (nivel ERROR).",
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO logs (nivel, mensaje)\nVALUES ('ERROR', $1)",
+        "options": {
+          "queryReplacement": "={{ [ 'Alerta al SysAdmin no enviada por email (' + String($json.error?.message ?? $json.error ?? 'error SMTP') + '): ' + $('Preparar alerta').first().json.mensaje ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "agnosticflowPg01",
+          "name": "Postgres AgnosticFlow"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Preparar alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar alerta": {
+      "main": [
+        [
+          {
+            "node": "Email al SysAdmin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email al SysAdmin": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Registrar aviso no enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
