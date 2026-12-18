@@ -1,6 +1,6 @@
 # Microservicio generador de PDF (E4 · AGNOSTIC-18)
 # Base slim: la imagen final debe pesar menos de 500 MB (criterio del E4).
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
