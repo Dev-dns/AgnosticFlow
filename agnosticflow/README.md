@@ -15,7 +15,7 @@ SysAdmin si algo falla.
 | E2 | Esquema relacional multi-tenant + quality checks SQL | ✅ |
 | E3 | Ingesta por webhook (autenticación, validación, 202/400, INSERT, logs) | ✅ |
 | E4 | Microservicio generador de PDF (FastAPI + WeasyPrint, red interna) + CI | ✅ |
-| E5 | Orquestación n8n → PDF → BBDD (timeout de 15 s, `FALLIDO_DOC`, alertas al SysAdmin) | 🔄 en revisión |
+| E5 | Orquestación n8n → PDF → BBDD (timeout de 15 s, `FALLIDO_DOC`, alertas al SysAdmin) | ✅ |
 
 ## Estructura
 
