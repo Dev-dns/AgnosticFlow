@@ -11,7 +11,7 @@
 # Deja datos en la BBDD (las transacciones de P1/P3 y los logs): se usa el
 # tenant demo de database/seeds/001_tenant_demo.sql.
 #
-# Uso (desde agnosticflow/ con el stack levantado y el workflow publicado):
+# Uso (desde la raíz del repo con el stack levantado y el workflow publicado):
 #   ./n8n/scripts/probar_webhook.sh
 
 set -euo pipefail

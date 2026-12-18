@@ -31,7 +31,6 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: agnosticflow
         shell: bash
 
     steps:
@@ -109,7 +108,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: evidencias-qa
-          path: agnosticflow/evidencias/
+          path: evidencias/
           retention-days: 90
 
       - name: Parar el stack

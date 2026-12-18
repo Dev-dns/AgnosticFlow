@@ -2,7 +2,7 @@
 # Prueba la consulta de inserción de la ingesta (n8n/sql/insertar_ingesta.sql)
 # contra la BBDD agnosticflow, sin dejar datos (todo acaba en ROLLBACK).
 #
-# Uso (desde agnosticflow/ con el stack levantado):
+# Uso (desde la raíz del repo con el stack levantado):
 #   ./n8n/scripts/probar_insertar_ingesta.sh
 
 set -euo pipefail
