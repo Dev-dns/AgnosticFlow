@@ -23,6 +23,21 @@ set +a
 : "${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}"
 : "${INGESTA_WEBHOOK_TOKEN:?Falta INGESTA_WEBHOOK_TOKEN en .env}"
 
+# SMTP de las alertas al SysAdmin (E5). Si no se configura, el email falla y la
+# alerta queda en logs (nivel ERROR) desde el workflow de alertas.
+SMTP_HOST="${SMTP_HOST:-localhost}"
+SMTP_PORT="${SMTP_PORT:-587}"
+SMTP_USER="${SMTP_USER:-}"
+SMTP_PASSWORD="${SMTP_PASSWORD:-}"
+SMTP_SECURE="${SMTP_SECURE:-false}"
+case "$SMTP_PORT" in
+    ''|*[!0-9]*) echo "ERROR: SMTP_PORT debe ser un número" >&2; exit 1 ;;
+esac
+case "$SMTP_SECURE" in
+    true|false) ;;
+    *) echo "ERROR: SMTP_SECURE debe ser true o false" >&2; exit 1 ;;
+esac
+
 if [ "$INGESTA_WEBHOOK_TOKEN" = "replace_with_a_random_token" ]; then
     echo "ERROR: cambia INGESTA_WEBHOOK_TOKEN en .env (openssl rand -hex 32)" >&2
     exit 1
@@ -36,6 +51,11 @@ jq -n \
     --arg pg_user "$POSTGRES_USER" \
     --arg pg_pass "$POSTGRES_PASSWORD" \
     --arg token "$INGESTA_WEBHOOK_TOKEN" \
+    --arg smtp_host "$SMTP_HOST" \
+    --argjson smtp_port "$SMTP_PORT" \
+    --arg smtp_user "$SMTP_USER" \
+    --arg smtp_pass "$SMTP_PASSWORD" \
+    --argjson smtp_secure "$SMTP_SECURE" \
     '[
         {
             id: "agnosticflowPg01",
@@ -57,6 +77,18 @@ jq -n \
             data: {
                 name: "X-AgnosticFlow-Token",
                 value: $token
+            }
+        },
+        {
+            id: "afSmtpAlertas",
+            name: "SMTP alertas",
+            type: "smtp",
+            data: {
+                host: $smtp_host,
+                port: $smtp_port,
+                user: $smtp_user,
+                password: $smtp_pass,
+                secure: $smtp_secure
             }
         }
     ]' \
