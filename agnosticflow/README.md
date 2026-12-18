@@ -5,7 +5,8 @@
 Middleware de automatización B2B multi-tenant con n8n y PostgreSQL en Docker.
 Recibe por webhook los datos de cualquier formulario web, los valida y los
 guarda en un esquema relacional aislado por tenant. Un microservicio aparte
-genera el PDF de cada inscripción.
+genera el PDF de cada inscripción, y n8n guarda su URI en la BBDD o avisa al
+SysAdmin si algo falla.
 
 ## Estado por entregable
 
@@ -14,6 +15,7 @@ genera el PDF de cada inscripción.
 | E2 | Esquema relacional multi-tenant + quality checks SQL | ✅ |
 | E3 | Ingesta por webhook (autenticación, validación, 202/400, INSERT, logs) | ✅ |
 | E4 | Microservicio generador de PDF (FastAPI + WeasyPrint, red interna) + CI | ✅ |
+| E5 | Orquestación n8n → PDF → BBDD (timeout de 15 s, `FALLIDO_DOC`, alertas al SysAdmin) | 🔄 en revisión |
 
 ## Estructura
 
@@ -27,7 +29,8 @@ agnosticflow/
 │   └── tests/                # quality checks SQL (tests 1–15)
 ├── docs/
 │   ├── payload.md            # contrato del payload de ingesta
-│   └── pdf-service.md        # contrato de la API de PDF
+│   ├── pdf-service.md        # contrato de la API de PDF
+│   └── orquestacion.md       # flujo n8n → PDF → BBDD y alertas (E5)
 ├── pdf-service/              # microservicio generador de PDF (E4)
 │   ├── Dockerfile
 │   ├── app/                  # API (FastAPI), validación y plantilla A4
@@ -38,7 +41,7 @@ agnosticflow/
     ├── sql/                  # consultas que usan los nodos Postgres
     ├── payloads/             # payloads de ejemplo (válido e inválidos)
     ├── tests/                # pruebas de la consulta de inserción (16–19)
-    └── scripts/              # credenciales, despliegue y pruebas
+    └── scripts/              # credenciales, despliegue y pruebas (E3 y E5)
 ```
 
 ## Puesta en marcha
@@ -74,8 +77,9 @@ desde `agnosticflow/`.
        < database/seeds/001_tenant_demo.sql
    ```
 
-4. **Credenciales de n8n.** Crea en n8n la credencial de Postgres y la del token
-   del webhook a partir de `.env` (ningún secreto queda en el repo ni en el workflow):
+4. **Credenciales de n8n.** Crea en n8n la credencial de Postgres, la del token
+   del webhook y la del SMTP de las alertas a partir de `.env` (ningún secreto
+   queda en el repo ni en el workflow):
 
    ```bash
    ./n8n/scripts/importar_credenciales.sh
@@ -85,9 +89,9 @@ desde `agnosticflow/`.
    cuenta de propietario y genera una clave en *Settings → n8n API*. Guárdala
    en `.env` como `N8N_API_KEY`.
 
-6. **Desplegar el workflow de ingesta.** Lo crea o actualiza y lo publica en
-   caliente. Antes comprueba que la consulta del nodo *Insertar ingesta*
-   coincide con `n8n/sql/insertar_ingesta.sql`:
+6. **Desplegar los workflows.** Crea o actualiza y publica en caliente el de
+   alertas al SysAdmin y el de ingesta. Antes comprueba que la consulta de cada
+   nodo Postgres coincide con su fichero de `n8n/sql/`:
 
    ```bash
    ./n8n/scripts/desplegar_workflow.sh
@@ -104,6 +108,8 @@ desde `agnosticflow/`.
 | `N8N_API_KEY` | Clave de la API pública de n8n. La usa `desplegar_workflow.sh`. |
 | `INGESTA_WEBHOOK_TOKEN` | Valor que el cliente envía en la cabecera `X-AgnosticFlow-Token`. |
 | `PDF_WORKERS` | Procesos de `pdf-generator` que generan PDFs en paralelo (por defecto `2`). |
+| `ALERTA_EMAIL` | Destinatario de las alertas al SysAdmin. Lo pone `desplegar_workflow.sh`. |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_SECURE` | Servidor de correo de las alertas. Lo usa `importar_credenciales.sh`. Sin SMTP, la alerta queda en `logs` con nivel ERROR. |
 
 ## Flujo de ingesta (E3)
 
@@ -143,6 +149,26 @@ n8n ── POST /generate ──▶ pdf-generator ──▶ /data/pdfs/{tenant_i
   el volumen de PDFs y en `/tmp`), sin capacidades de Linux, `no-new-privileges`,
   usuario sin privilegios y límite de 1 GB de memoria.
 
+## Orquestación del PDF (E5)
+
+Tras el INSERT, el mismo workflow genera el PDF y guarda su URI. El detalle
+está en [`docs/orquestacion.md`](docs/orquestacion.md).
+
+```
+Insertar ingesta → Preparar PDF (PENDIENTE → PROCESANDO) → Generar PDF (HTTP, timeout 15 s)
+    ├─ 201 → Guardar URI del PDF (DOC_GENERADO + pdf_uri) ─ si falla o no actualiza → alerta
+    └─ 4xx/5xx, timeout o sin conexión → Marcar FALLIDO_DOC (+ error_http_code) → alerta
+alerta = Stop and Error → workflow «Alertas SysAdmin» (Error Trigger → email; si falla, log ERROR)
+```
+
+- `pdf_uri` guarda la ruta absoluta del PDF
+  (`file:///data/pdfs/{tenant_id}/{transaccion_id}.pdf`).
+- El nodo HTTP corta la conexión a los 15 s. Así un microservicio colgado no
+  bloquea a n8n.
+- Las alertas solo llevan identificadores (transacción, tenant, ejecución),
+  nunca datos personales.
+- Requiere la migración 004 (AGNOSTIC-26).
+
 ## Pruebas
 
 ```bash
@@ -157,6 +183,10 @@ done
 # Webhook de extremo a extremo (P0–P4 de AGNOSTIC-16). Deja datos del tenant demo.
 ./n8n/scripts/probar_webhook.sh
 
+# Orquestación del PDF (P5–P8 del E5): URI guardada, caída, timeout de 15 s y
+# alerta si falla el UPDATE. Para y congela pdf-generator un momento.
+./n8n/scripts/probar_orquestacion.sh
+
 # Generador de PDF: API (P1–P7), resiliencia, red interna y tamaño de imagen (E4).
 # Deja PDFs de prueba en el volumen pdf_data.
 ./pdf-service/scripts/probar_pdf.sh
@@ -165,8 +195,8 @@ done
 ### Integración continua
 
 `.github/workflows/ci.yml` levanta el stack completo con `docker compose` en
-cada push y en cada PR, y pasa todas las pruebas anteriores salvo la del
-webhook (que necesita la clave de la API de n8n). Las evidencias (salida de las
+cada push y en cada PR, y pasa todas las pruebas anteriores salvo las del
+webhook y la orquestación (necesitan la clave de la API de n8n). Las evidencias (salida de las
 pruebas, `docker images`, `RestartCount`, hardening y un PDF de ejemplo) quedan
 en el artefacto **evidencias-qa** de cada ejecución, en la pestaña *Actions*.
 
@@ -179,3 +209,6 @@ en el artefacto **evidencias-qa** de cada ejecución, en la pestaña *Actions*.
 | `ERROR: la consulta del nodo "Insertar ingesta" no coincide…` | Se editó `n8n/sql/insertar_ingesta.sql` o el nodo, pero no los dos. Copia el `.sql` en el campo `query` del nodo dentro del JSON del workflow. |
 | `ERROR: el servicio pdf-generator no está levantado` | Levanta el stack con `docker compose up -d --build`. Si cambiaste el código de `pdf-service/`, hace falta `--build` para reconstruir la imagen. |
 | Una migración nueva no se aplica | Los scripts de `database/init/` solo se ejecutan con el volumen vacío. Aplícala a mano (el comando está en la cabecera de cada migración) o recrea el volumen con `docker compose down -v`, que **borra los datos**. |
+| `Workflow "afAlertasSysadmin" is not active and cannot be executed` en los logs de n8n | En n8n 2.x el workflow de alertas también tiene que estar publicado. Vuelve a lanzar `desplegar_workflow.sh`, que publica los dos. |
+| Las transacciones se quedan en `FALLIDO_DOC` con el log "No se pudo conectar con el microservicio de PDF" | `pdf-generator` está parado o reiniciándose. Revisa `docker compose ps` y `docker compose logs pdf-generator`. |
+| `pdf-generator` en bucle con `exec /usr/local/bin/uvicorn: operation not permitted` | En algunos hosts (visto con kernel 7.0 + AppArmor), `no-new-privileges` impide cualquier `exec`. Como apaño local, un `docker-compose.override.yml` sin versionar con `security_opt: !reset []` en `pdf-generator`. |

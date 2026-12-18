@@ -119,7 +119,10 @@ if [ "$CODIGO" = 202 ] && esperar_transacciones $((TX_ANTES + 1)); then
                 WHERE c.dni = '$DNI'
                 ORDER BY t.created_at DESC LIMIT 1")
     IFS='|' read -r TENANT_CLI SOCIO TENANT_TX ESTADO <<<"$FILA"
-    if [ "$TENANT_CLI" = "$TENANT" ] && [ "$TENANT_TX" = "$TENANT" ] && [ "$ESTADO" = PENDIENTE ]; then
+    # Desde el E5 la transacción sigue sola hacia el PDF: puede estar ya en
+    # PROCESANDO, DOC_GENERADO o FALLIDO_DOC (eso lo prueba probar_orquestacion.sh).
+    if [ "$TENANT_CLI" = "$TENANT" ] && [ "$TENANT_TX" = "$TENANT" ] &&
+       [[ "$ESTADO" =~ ^(PENDIENTE|PROCESANDO|DOC_GENERADO|FALLIDO_DOC)$ ]]; then
         ok "cliente (Nº socio $SOCIO) y transacción $ESTADO con tenant $TENANT"
     else
         falla "fila inesperada: $FILA"
